@@ -1,6 +1,6 @@
 {
   "name": "GoXLR Utility",
   "render_readme": true,
-  "zip_release": false,
+  "zip_release": true,
   "filename": "goxlr_utility.zip"
 }

@@ -1,37 +1,38 @@
 ---
-name: "Release"
+name: Release
 
 on:
   release:
     types:
       - published
 
-permissions:
-  contents: write
+permissions: {}
 
 jobs:
-  release:
-    name: "🚀 Release - GoXLR Utility"
+  zip:
+    name: Release zip
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.event.release.tag_name }}
     steps:
-      - name: "⬇️ Checkout the repository"
-        uses: actions/checkout@v4.2.2
-      - name: "🔢 Adjust version number"
-        shell: bash
+      - name: Checkout the repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set the manifest version from the tag
         run: |
-          version="${{ github.event.release.tag_name }}"
-          version="${version,,}"
-          version="${version#v}"
-          yq e -P -o=json \
-            -i ".version = \"${version}\"" \
-            "${{ github.workspace }}/custom_components/goxlr_utility/manifest.json"
-      - name: "📦 Created zipped release package"
-        shell: bash
-        run: |
-          cd "${{ github.workspace }}/custom_components/goxlr_utility"
-          zip goxlr_utility.zip -r ./
-      - name: "⬆ Upload zip to release"
-        uses: fnkr/github-action-ghr@v1
+          version="${TAG#v}"
+          jq --arg version "${version}" '.version = $version' custom_components/goxlr_utility/manifest.json > manifest.json.tmp
+          mv manifest.json.tmp custom_components/goxlr_utility/manifest.json
+
+      - name: Zip the integration
+        working-directory: custom_components/goxlr_utility
+        run: zip -r "${GITHUB_WORKSPACE}/goxlr_utility.zip" .
+
+      - name: Upload the zip to the release
         env:
-          GHR_PATH: ${{ github.workspace }}/custom_components/goxlr_utility/goxlr_utility.zip
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${TAG}" goxlr_utility.zip
