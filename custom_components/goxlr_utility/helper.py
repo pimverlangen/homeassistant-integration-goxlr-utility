@@ -30,8 +30,8 @@ async def setup_connection(
                 async_get_clientsession(hass),
             )
         except CONNECTION_ERRORS as exception:
-            _LOGGER.warning("Connection error: %s", exception)
-            raise CannotConnect from exception
+            _LOGGER.debug("Connection error: %s", exception)
+            raise CannotConnect(str(exception)) from exception
 
         return websocket_client
 
