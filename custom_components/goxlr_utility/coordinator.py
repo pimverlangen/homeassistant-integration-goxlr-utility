@@ -43,6 +43,7 @@ class GoXLRUtilityDataUpdateCoordinator(DataUpdateCoordinator[Mixer]):
         """Initialize global GoXLR Utility data updater."""
         self._entry_data: dict[str, Any] = entry.data.copy()
         self._listener_task: Task | None = None
+        self._connection_lost = False
         self.client: WebsocketClient | None = None
         self.title = entry.title
         self.unsub: CALLBACK_TYPE | None = None
@@ -112,6 +113,31 @@ class GoXLRUtilityDataUpdateCoordinator(DataUpdateCoordinator[Mixer]):
             cleanup,
         )
 
+    def _log_connection_lost(self, exception: Exception) -> None:
+        """Log at info level only for the first failed reconnect."""
+        if self._connection_lost:
+            self.logger.debug(
+                "Still cannot connect to GoXLR Utility for %s: %s",
+                self.title,
+                exception,
+            )
+            return
+
+        self._connection_lost = True
+        self.logger.info(
+            "Lost connection to GoXLR Utility for %s: %s",
+            self.title,
+            exception,
+        )
+
+    def _log_reconnected(self) -> None:
+        """Log at info level when a lost connection is back."""
+        if not self._connection_lost:
+            return
+
+        self._connection_lost = False
+        self.logger.info("Reconnected to GoXLR Utility for %s", self.title)
+
     async def cleanup(self) -> None:
         """Disconnect and cleanup items."""
         if self.client is not None:
@@ -176,7 +202,9 @@ class GoXLRUtilityDataUpdateCoordinator(DataUpdateCoordinator[Mixer]):
             try:
                 await self.setup()
             except (asyncio.TimeoutError, CannotConnect) as exception:
-                self.logger.info("Could not connect to GoXLR Utility: %s", exception)
+                self._log_connection_lost(exception)
+            else:
+                self._log_reconnected()
 
         if self.data is None:
             mixer: Mixer = await self._get_mixer()
