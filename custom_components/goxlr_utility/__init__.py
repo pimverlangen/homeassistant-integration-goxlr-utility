@@ -12,8 +12,11 @@ from homeassistant.exceptions import ConfigEntryNotReady
 from .const import DOMAIN
 from .coordinator import GoXLRUtilityDataUpdateCoordinator
 from .helper import CannotConnect
+from .status_model import allow_missing_usb_identifier
 
 _LOGGER = logging.getLogger(__name__)
+
+allow_missing_usb_identifier()
 
 PLATFORMS: list[Platform] = [
     Platform.BINARY_SENSOR,
